@@ -17,12 +17,16 @@ void i2c1_init_100khz_hsi16(void) {
 
     /* 3. Configure PB8 (SCL) and PB9 (SDA) as AF4, Open-Drain */
     // Configure GPIOB8 to be an alternate function pin (page 303 in ref manual)
-    GPIOB->MODER &= ~(0x3 << (8 * 2)); // Clear the bits we are about to change (page 303 in reference manual)
-    GPIOB->MODER |= (0x2 << (8 * 2));  // Set pin configuration to alternate function
+    GPIOB->MODER &= ~(0x3 << (8 * 2)); // Clear the bits we are about to change
+                                       // (page 303 in reference manual)
+    GPIOB->MODER |=
+        (0x2 << (8 * 2)); // Set pin configuration to alternate function
 
-    // Configure GPIOB8's alternate function as I2C (page 308 of ref manual and 89 of datasheet)
-    GPIOB->AFR[1] &= ~(0xF << (0 * 4)); // Clear the alternate function select bits
-    GPIOB->AFR[1] |= (0x4 << (0 * 4));  // Set the alternate function to I2C
+    // Configure GPIOB8's alternate function as I2C (page 308 of ref manual and
+    // 89 of datasheet)
+    GPIOB->AFR[1] &=
+        ~(0xF << (0 * 4)); // Clear the alternate function select bits
+    GPIOB->AFR[1] |= (0x4 << (0 * 4)); // Set the alternate function to I2C
 
     // Configure GPIOB8 as open drain (page 304 of reference manual)
     GPIOB->OTYPER &= ~(0x1 << (8 * 1)); // clear pin 8's values
@@ -33,12 +37,16 @@ void i2c1_init_100khz_hsi16(void) {
     GPIOB->PUPDR |= (0x1 << (8 * 2));  // set pin 8's pupdr bits to pull up
 
     // Configure GPIOB9 to be an alternate function pin (page 303 in ref manual)
-    GPIOB->MODER &= ~(0x3 << (9 * 2)); // Clear the bits we are about to change (page 303 in reference manual)
-    GPIOB->MODER |= (0x2 << (9 * 2));  // Set pin configuration to alternate function
+    GPIOB->MODER &= ~(0x3 << (9 * 2)); // Clear the bits we are about to change
+                                       // (page 303 in reference manual)
+    GPIOB->MODER |=
+        (0x2 << (9 * 2)); // Set pin configuration to alternate function
 
-    // Configure GPIOB9's alternate function as I2C (page 308 of ref manual and 89 of datasheet)
-    GPIOB->AFR[1] &= ~(0xF << (1 * 4)); // Clear the alternate function select bits
-    GPIOB->AFR[1] |= (0x4 << (1 * 4));  // Set the alternate function to I2C
+    // Configure GPIOB9's alternate function as I2C (page 308 of ref manual and
+    // 89 of datasheet)
+    GPIOB->AFR[1] &=
+        ~(0xF << (1 * 4)); // Clear the alternate function select bits
+    GPIOB->AFR[1] |= (0x4 << (1 * 4)); // Set the alternate function to I2C
 
     // Configure GPIOB9 as open drain (page 304 of reference manual)
     GPIOB->OTYPER &= ~(0x1 << (9 * 1)); // clear pin 8's values
@@ -62,70 +70,121 @@ void i2c1_init_100khz_hsi16(void) {
     I2C1->CR1 |= I2C_CR1_PE; // (Page 1316-18 in ref manual)
 }
 
-int i2c_read(uint8_t device_address, uint8_t register_address, uint8_t bytes, uint8_t *data) {
-    // Page 1320 of reference manual:
-    while ((I2C1->ISR >> 15) & 1)
-        ; // Wait for I2C bus to become free
+static void I2C_HandleNack(I2C_TypeDef *I2Cx) {
+    // Hardware automatically generates a STOP on NACK in master mode; wait for
+    // it, clear NACKF & STOPF, and flush any pending byte in TXDR.
+    while ((I2Cx->ISR & I2C_ISR_STOPF) == 0)
+        ;
+    I2Cx->ICR = I2C_ICR_NACKCF | I2C_ICR_STOPCF;
+    I2Cx->ISR |= I2C_ISR_TXE;
+}
 
-    // Clear bits 0-9 and set the new 7-bit address
-    I2C1->CR2 = (I2C1->CR2 & ~0xFF) | (device_address << 1);
+int8_t I2C_SendData(I2C_TypeDef *I2Cx, uint8_t slaveAddress, uint8_t *data,
+                    uint8_t size) {
 
-    // Set the transfer direction to 0 so we can write
-    I2C1->CR2 = (I2C1->CR2 & ~0x0400);
-
-    // Write how many bytes we are writing (just 1 for address)
-    I2C1->CR2 = (I2C1->CR2 & ~0xFF0000) | (1 << 16);
-
-    // Clear the AUTOEND bit
-    I2C1->CR2 = (I2C1->CR2 & ~0x2000000);
-
-    // Write start condition
-    I2C1->CR2 |= (0x1 << 13);
-
-    // Wait until TXIS is set, this bit is set by hardware when TXDR is ready for data
-    while (!((I2C1->ISR >> 1) & 1)) {
-        if ((I2C1->ISR >> 4) & 1) {
-            I2C1->ICR |= (1 << 4); // Clear NACKF
-            return -1;
-        }
-    };
-
-    // Load the address of the register we want to read from the peripheral
-    I2C1->TXDR = register_address;
-
-    // Wait for the transfer to complete (once we receive ack from slave)
-    while (!((I2C1->ISR >> 6) & 1)) { // Read TC (bit 6)
-        if ((I2C1->ISR >> 4) & 1) {   // Read nackf (bit 4)
-            I2C1->ICR |= (1 << 4);    // Clear nackf (slave nacked)
-            return -1;
-        }
+    int i;
+    if (size <= 0 || data == NULL) {
+        return -1;
     }
 
-    // Set the transfer direction to 1 so we can read
-    I2C1->CR2 |= (0x1 << 10);
+    I2C_WaitLineIdle(I2Cx);
 
-    // Set NBYTES to how many bytes we want to read
-    I2C1->CR2 = (I2C1->CR2 & ~0xFF0000) | (bytes << 16);
+    I2C_Start(I2Cx, slaveAddress, size, WRITE_TO_SLAVE);
 
-    // Set AUTOEND (auto nacks after all bytes have been read)
-    I2C1->CR2 |= (0x1 << 25);
+    // Iterate over all the bytes in *data, send them
+    for (i = 0; i < size; i++) {
+        // Wait for TXIS (ready for next byte) or NACKF (slave NACKed)
+        while ((I2Cx->ISR & (I2C_ISR_TXIS | I2C_ISR_NACKF)) == 0)
+            ;
 
-    // Set the start bit to 1, which sends repeated start + slave address + read bit
-    I2C1->CR2 |= (0x1 << 13);
+        if ((I2Cx->ISR & I2C_ISR_NACKF) != 0) {
+            I2C_HandleNack(I2Cx);
+            return -1;
+        }
 
-    // Now we loop and poll
-    for (int i = 0; i < bytes; i++) {
-        while (!((I2C1->ISR >> 2) & 1))
-            ; // Wait for received data to be copied into RXDR register
-        // Data is ready to be read now
-        data[i] = I2C1->RXDR;
+        // TXIS is cleared by writing to the TXDR register
+        I2Cx->TXDR = data[i] & I2C_TXDR_TXDATA;
     }
 
-    while (!((I2C1->ISR >> 5) & 1))
-        ; // Wait for stop flag to be detected
+    // Wait until TC flag is set or NACKF occurs on the final byte
+    while ((I2Cx->ISR & (I2C_ISR_TC | I2C_ISR_NACKF)) == 0)
+        ;
 
-    // Clear the stop flag
-    I2C1->ICR |= (1 << 5); // Writing 1 to the stop detect bit clears it
+    if ((I2Cx->ISR & I2C_ISR_NACKF) != 0) {
+        I2C_HandleNack(I2Cx);
+        return -1;
+    }
+
+    I2C_Stop(I2Cx);
 
     return 0;
+}
+
+int8_t I2C_ReceiveData(I2C_TypeDef *I2Cx, uint8_t slaveAddress, uint8_t *data,
+                       uint8_t size) {
+    int i;
+    if (size <= 0 || data == NULL) {
+        return -1;
+    }
+
+    I2C_WaitLineIdle(I2Cx);
+
+    I2C_Start(I2Cx, slaveAddress, size, READ_FROM_SLAVE);
+
+    for (i = 0; i < size; i++) {
+        // Wait for RXNE (byte received) or NACKF (slave NACKed address)
+        while ((I2Cx->ISR & (I2C_ISR_RXNE | I2C_ISR_NACKF)) == 0)
+            ;
+
+        if ((I2Cx->ISR & I2C_ISR_NACKF) != 0) {
+            I2C_HandleNack(I2Cx);
+            return -1;
+        }
+
+        data[i] = I2Cx->RXDR & I2C_RXDR_RXDATA;
+    }
+
+    while ((I2Cx->ISR & I2C_ISR_TC) == 0)
+        ;
+
+    I2C_Stop(I2Cx);
+    return 0;
+}
+
+void I2C_Start(I2C_TypeDef *I2Cx, uint32_t deviceAddress, uint8_t size,
+               uint8_t direction) {
+    // Direction = 0: Master requests a write transfer
+    // Direction = 1: Master requests a read transfer
+
+    uint32_t tmpreg = I2Cx->CR2;
+
+    tmpreg &= (uint32_t)~((uint32_t)(I2C_CR2_SADD | I2C_CR2_NBYTES) |
+                          I2C_CR2_RELOAD | I2C_CR2_AUTOEND | I2C_CR2_RD_WRN |
+                          I2C_CR2_START | I2C_CR2_STOP);
+
+    if (direction == READ_FROM_SLAVE) {
+        tmpreg |= I2C_CR2_RD_WRN;
+    } else {
+        tmpreg &= ~I2C_CR2_RD_WRN;
+    }
+
+    tmpreg |= (uint32_t)((((uint32_t)deviceAddress << 1) & I2C_CR2_SADD) |
+                         (((uint32_t)size << 16) & I2C_CR2_NBYTES));
+
+    tmpreg |= I2C_CR2_START;
+    I2Cx->CR2 = tmpreg;
+}
+
+void I2C_Stop(I2C_TypeDef *I2Cx) {
+    I2Cx->CR2 |= I2C_CR2_STOP;
+
+    while ((I2Cx->ISR & I2C_ISR_STOPF) == 0)
+        ;
+    I2Cx->ICR |= I2C_ICR_STOPCF;
+}
+
+void I2C_WaitLineIdle(I2C_TypeDef *I2Cx) {
+    // If busy, wait
+    while ((I2Cx->ISR & I2C_ISR_BUSY) == I2C_ISR_BUSY)
+        ;
 }
