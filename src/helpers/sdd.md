@@ -27,3 +27,8 @@ Configures the STM32L476 to its maximum 80 MHz operating frequency (RM0351 Secti
 - Uses the ARM Cortex-M4 DWT cycle counter (`DWT->CYCCNT`).
 - Computes `ticks_per_ms = SystemCoreClock / 1000U` and loops 1 ms at a time (`while (ms--)`).
 - Looping per millisecond keeps delays accurate across 4 MHz, 16 MHz, and 80 MHz while preventing 32-bit unsigned overflow for long delays.
+
+## Non-Blocking Millisecond Tick (`systick_init_1ms` / `millis`)
+
+- Configures the ARM Cortex-M4 `SysTick` timer via `SysTick_Config(SystemCoreClock / 1000U)` to fire `SysTick_Handler` once per millisecond (call after configuring `SYSCLK`).
+- `millis()` returns a monotonically increasing `uint32_t` millisecond count, allowing the main loop to service touch interrupts immediately while scheduling periodic sensor refreshes without blocking.

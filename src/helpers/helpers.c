@@ -4,6 +4,17 @@
 // helper functions below.
 uint32_t SystemCoreClock = 4000000U;
 
+static volatile uint32_t systick_ms = 0U;
+
+void SysTick_Handler(void) { systick_ms++; }
+
+void systick_init_1ms(void) {
+    systick_ms = 0U;
+    SysTick_Config(SystemCoreClock / 1000U);
+}
+
+uint32_t millis(void) { return systick_ms; }
+
 void delay_ms(uint32_t ms) {
     // Enable TRC (Trace) and DWT cycle counter if not already enabled
     CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;

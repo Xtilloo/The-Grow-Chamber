@@ -6,9 +6,23 @@
 #include "stddef.h"  // For NULL
 #include "stm32l476xx.h"
 
+// SPI_CR1 BR[2:0] prescaler bitmasks (fSCK = fPCLK / div)
+#define SPI_BR_DIV2   (0U)
+#define SPI_BR_DIV4   (SPI_CR1_BR_0)
+#define SPI_BR_DIV8   (SPI_CR1_BR_1)                // 10 MHz @ 80 MHz
+#define SPI_BR_DIV16  (SPI_CR1_BR_1 | SPI_CR1_BR_0) // 5 MHz @ 80 MHz
+#define SPI_BR_DIV32  (SPI_CR1_BR_2)                // 2.5 MHz @ 80 MHz
+#define SPI_BR_DIV64  (SPI_CR1_BR_2 | SPI_CR1_BR_0) // 1.25 MHz @ 80 MHz
+#define SPI_BR_DIV128 (SPI_CR1_BR_2 | SPI_CR1_BR_1)
+#define SPI_BR_DIV256 (SPI_CR1_BR_2 | SPI_CR1_BR_1 | SPI_CR1_BR_0)
+
 // SPI_Init:
 // Helper function to initialize SPI
 void SPI_Init(SPI_TypeDef *SPIx);
+
+// SPI_SetBaudRate:
+// Safely updates SPIx BR[2:0] prescaler (waits BSY=0, toggles SPE off/on).
+void SPI_SetBaudRate(SPI_TypeDef *SPIx, uint32_t br_mask);
 
 // configure_SPI_pins:
 // Helper function that sets PA5 (SCK), PA6 (MISO), PA7 (MOSI) as alternate functions

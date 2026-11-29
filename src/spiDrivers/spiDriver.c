@@ -71,6 +71,15 @@ void SPI_Init(SPI_TypeDef *SPIx) {
     SPIx->CR1 |= SPI_CR1_SPE;
 }
 
+void SPI_SetBaudRate(SPI_TypeDef *SPIx, uint32_t br_mask) {
+    // Wait until any ongoing transfer completes before modifying CR1
+    while (SPIx->SR & SPI_SR_BSY)
+        ;
+    SPIx->CR1 &= ~SPI_CR1_SPE;
+    SPIx->CR1 = (SPIx->CR1 & ~SPI_CR1_BR) | (br_mask & SPI_CR1_BR);
+    SPIx->CR1 |= SPI_CR1_SPE;
+}
+
 void configure_SPI_pins() {
     /* 1. Enable GPIOA and GPIOB clocks */
     RCC->AHB2ENR |= RCC_AHB2ENR_GPIOAEN;
