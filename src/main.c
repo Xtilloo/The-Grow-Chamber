@@ -1,6 +1,8 @@
 #include "ILI9341.h"
+#include "display.h"
 #include "helpers.h"
 #include "i2cDriver.h"
+#include "scd41.h"
 #include "spiDriver.h"
 #include "stm32l476xx.h"
 
@@ -11,31 +13,30 @@ int main(void) {
     enable_80mhz_clk();
     configure_SPI_pins();
     SPI_Init(SPI1);
+
+    i2c1_init_100khz_hsi16();
     LCD_Init();
 
     LCD_FillScreen(COLOR_BLACK);
 
-    delay_ms(2000);
+    delay_ms(1000); // Wait for devices to power on
 
-    char *str = "Time left until bomb explodes:";
-    LCD_DrawString(20, 200, str, COLOR_CYAN, COLOR_BLACK, 1);
+    SCD41_StartPeriodicMeasurement();
 
-    for (int i = 9; i >= 0; i--) {
-        LCD_DrawChar(LCD_WIDTH / 2.0, LCD_HEIGHT / 2.0, i + '0', COLOR_RED,
-                     COLOR_BLACK, 4);
-        delay_ms(1000);
+    bool SCD41_Display = true;
+
+    // Main loop
+    while (1) {
+        if (SCD41_Display) {
+            SCD41_DisplayStats();
+            delay_ms(5000);
+        }
     }
-
-    LCD_FillScreen(COLOR_RED);
-
-    str = "Death.";
-    LCD_DrawString(LCD_WIDTH / 2.0 - LCD_WIDTH / 4.0, LCD_HEIGHT / 2.0, str,
-                   COLOR_CYAN, COLOR_RED, 4);
-
     return 0;
 }
 
 void SystemInit(void) {
-    // optional: enable FPU here
-    // For some reason, to build the project, we need this function
+    SCB->CPACR |= (0xFU << 20); // Enable FPU (CP10 and CP11 full access)
+    __DSB();
+    __ISB();
 }

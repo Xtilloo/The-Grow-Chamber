@@ -23,7 +23,7 @@ ASFLAGS = $(MCU) -x assembler-with-cpp -g3
 
 # Linker flags
 LDSCRIPT = STM32L476RGTX_FLASH.ld
-LDFLAGS  = $(MCU) -T$(LDSCRIPT) -specs=nosys.specs -specs=nano.specs -Wl,--gc-sections -Wl,-Map=$(BUILD_DIR)/$(TARGET).map
+LDFLAGS  = $(MCU) -T$(LDSCRIPT) -specs=nosys.specs -specs=nano.specs -u _printf_float -Wl,--gc-sections -Wl,-Map=$(BUILD_DIR)/$(TARGET).map
 
 # Find all .c files in src/ and subdirectories
 C_SOURCES   = $(wildcard $(SRC_DIR)/*.c $(SRC_DIR)/*/*.c)
