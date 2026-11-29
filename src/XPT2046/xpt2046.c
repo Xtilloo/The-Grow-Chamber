@@ -59,8 +59,8 @@ void XPT2046_Init(void) {
 
     /* 4. Send dummy conversion with PD1=0, PD0=0 to turn off internal VREF
      *    and arm PENIRQ (datasheet p. 15). */
-    SPI_CS_High();                       // Ensure ILI9341 CS1 is deasserted
-    SPI_SetBaudRate(SPI1, SPI_BR_DIV64); // 1.25 MHz @ 80 MHz PCLK2
+    SPI_CS_High();                        // Ensure ILI9341 CS1 is deasserted
+    SPI_SetBaudRate(SPI1, SPI_BR_DIV256); // 312.5 kHz @ 80 MHz PCLK2
     XPT2046_CS_Low();
     XPT2046_ShortDelay();
     (void)XPT2046_ReadChannel(XPT2046_CMD_X);
@@ -104,9 +104,10 @@ bool XPT2046_ReadRaw(uint16_t *raw_x, uint16_t *raw_y) {
         return false;
     }
 
-    // 2. Ensure ILI9341 CS1 is HIGH and drop SPI1 to 1.25 MHz
+    // 2. Ensure ILI9341 CS1 is HIGH and drop SPI1 to 312.5 kHz (gives ample
+    //    acquisition time and DOUT edge settling for the 250 uA driver)
     SPI_CS_High();
-    SPI_SetBaudRate(SPI1, SPI_BR_DIV64);
+    SPI_SetBaudRate(SPI1, SPI_BR_DIV256);
 
     // 3. Select XPT2046 (CS2 LOW)
     XPT2046_CS_Low();

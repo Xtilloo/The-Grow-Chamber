@@ -22,14 +22,17 @@ int main(void) {
     XPT2046_Init();
 
     LCD_FillScreen(COLOR_BLACK);
-    LCD_DrawString(10, 10, "Touch screen to test", COLOR_YELLOW, COLOR_BLACK,
-                   2);
+
+    LCD_FillRect(LCD_WIDTH - 60, LCD_HEIGHT - 60, LCD_WIDTH, LCD_HEIGHT,
+                 COLOR_RED);
+    LCD_DrawString(LCD_WIDTH - 60, LCD_HEIGHT - 60, "Telemetry", COLOR_GREEN,
+                   COLOR_RED, 1);
 
     delay_ms(1000); // Wait for devices to power on
 
     SCD41_StartPeriodicMeasurement();
 
-    bool SCD41_Display = true;
+    bool SCD41_Display = false;
     uint32_t last_scd_ms = 0U;
     uint32_t last_touch_ms = 0U;
     bool first_scd_read = true;
@@ -47,13 +50,6 @@ int main(void) {
                     uint16_t py = 0U;
                     XPT2046_MapPoint(raw_x, raw_y, &px, &py);
 
-                    char buf[24];
-                    snprintf(buf, sizeof(buf), "R:%4u,%4u", raw_x, raw_y);
-                    LCD_DrawString(10, 40, buf, COLOR_GREEN, COLOR_BLACK, 2);
-
-                    snprintf(buf, sizeof(buf), "P:%3u,%3u ", px, py);
-                    LCD_DrawString(10, 65, buf, COLOR_YELLOW, COLOR_BLACK, 2);
-
                     // Draw a 5x5 red dot at the mapped touch position
                     uint16_t dx = (px >= 2U) ? (px - 2U) : 0U;
                     uint16_t dy = (py >= 2U) ? (py - 2U) : 0U;
@@ -63,7 +59,16 @@ int main(void) {
                     if (dy > LCD_HEIGHT - 5U) {
                         dy = LCD_HEIGHT - 5U;
                     }
+
                     LCD_FillRect(dx, dy, 5, 5, COLOR_RED);
+                    // Here, we would perform some logic based
+                    // on the location of the touch
+                    // Example
+                    if ((LCD_WIDTH - 60 <= dx && dx <= LCD_WIDTH) &&
+                        (LCD_HEIGHT - 60 <= dy && dy <= LCD_HEIGHT)) {
+                        SCD41_Display = ~SCD41_Display;
+                        delay_ms(50);
+                    }
 
                     last_touch_ms = now;
                 }
@@ -76,6 +81,8 @@ int main(void) {
             SCD41_DisplayStats();
             last_scd_ms = now;
             first_scd_read = false;
+        } else if (!SCD41_Display) {
+            SCD41_ClearStats();
         }
     }
     return 0;

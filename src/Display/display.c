@@ -28,3 +28,14 @@ void SCD41_DisplayStats() {
                        COLOR_BLACK, 2);
     }
 }
+
+void SCD41_ClearStats() {
+    LCD_DrawString(LCD_WIDTH / 4, LCD_HEIGHT - 30, "00000000000", COLOR_BLACK,
+                   COLOR_BLACK, 2);
+
+    LCD_DrawString(LCD_WIDTH / 4, LCD_HEIGHT - 60, "00000000000", COLOR_BLACK,
+                   COLOR_BLACK, 2);
+
+    LCD_DrawString(LCD_WIDTH / 4, LCD_HEIGHT - 90, "00000000000", COLOR_BLACK,
+                   COLOR_BLACK, 2);
+}
