@@ -207,3 +207,10 @@ void EXTI9_5_IRQHandler(void) {
         touch_pending = true;
     }
 }
+
+int XPT2046_GetTouchPosition(uint16_t *x, uint16_t *y) {
+    if (XPT2046_ReadPoint(x, y)) {
+        return 0;
+    }
+    return -1;
+}

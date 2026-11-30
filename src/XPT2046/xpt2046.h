@@ -62,4 +62,6 @@ void XPT2046_MapPoint(uint16_t raw_x, uint16_t raw_y, uint16_t *x, uint16_t *y);
 // Returns true if a valid touch reading was captured.
 bool XPT2046_ReadPoint(uint16_t *x, uint16_t *y);
 
+int XPT2046_GetTouchPosition(uint16_t *x, uint16_t *y);
+
 #endif // XPT2046_H

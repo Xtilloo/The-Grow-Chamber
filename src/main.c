@@ -10,6 +10,46 @@
 
 volatile uint8_t lcd_id[3];
 volatile int lcd_id_ok;
+bool telemetryPage = true;
+
+void resetTelemetryPage() {
+    LCD_FillScreen(COLOR_BLACK);
+
+    LCD_DrawString(LCD_WIDTH - 85, LCD_HEIGHT - 18, "Page: ", COLOR_WHITE,
+                   COLOR_BLACK, 1);
+    LCD_FillRect(LCD_WIDTH - 50, LCD_HEIGHT - 30, LCD_WIDTH, LCD_HEIGHT,
+                 COLOR_GREEN);
+    LCD_DrawString(LCD_WIDTH - 40, LCD_HEIGHT - 18, "Telem", COLOR_WHITE,
+                   COLOR_GREEN, 1);
+}
+
+// if telemetryPage = true: handle things for telemetry page
+// if telemetryPage = false: handle things for configuration page
+void handleTouch(uint16_t x, uint16_t y) {
+    if ((LCD_WIDTH - 80 <= x) && (x <= LCD_WIDTH) && (LCD_HEIGHT - 80 <= y) &&
+        (y <= LCD_HEIGHT)) {
+        telemetryPage = !telemetryPage;
+        LCD_FillScreen(COLOR_BLACK);
+        if (telemetryPage) {
+            // Make the "Telem" button
+            LCD_DrawString(LCD_WIDTH - 85, LCD_HEIGHT - 18,
+                           "Page: ", COLOR_WHITE, COLOR_BLACK, 1);
+            LCD_FillRect(LCD_WIDTH - 50, LCD_HEIGHT - 30, LCD_WIDTH, LCD_HEIGHT,
+                         COLOR_GREEN);
+
+            LCD_DrawString(LCD_WIDTH - 40, LCD_HEIGHT - 18, "Telem",
+                           COLOR_WHITE, COLOR_GREEN, 1);
+        } else {
+            // Make the "Config" button
+            LCD_DrawString(LCD_WIDTH - 85, LCD_HEIGHT - 18,
+                           "Page: ", COLOR_WHITE, COLOR_BLACK, 1);
+            LCD_FillRect(LCD_WIDTH - 50, LCD_HEIGHT - 30, LCD_WIDTH, LCD_HEIGHT,
+                         COLOR_RED);
+            LCD_DrawString(LCD_WIDTH - 40, LCD_HEIGHT - 18, "Config",
+                           COLOR_WHITE, COLOR_RED, 1);
+        }
+    }
+}
 
 int main(void) {
     enable_80mhz_clk();
@@ -21,68 +61,50 @@ int main(void) {
     LCD_Init();
     XPT2046_Init();
 
-    LCD_FillScreen(COLOR_BLACK);
-
-    LCD_FillRect(LCD_WIDTH - 60, LCD_HEIGHT - 60, LCD_WIDTH, LCD_HEIGHT,
-                 COLOR_RED);
-    LCD_DrawString(LCD_WIDTH - 60, LCD_HEIGHT - 60, "Telemetry", COLOR_GREEN,
-                   COLOR_RED, 1);
+    resetTelemetryPage();
 
     delay_ms(1000); // Wait for devices to power on
 
     SCD41_StartPeriodicMeasurement();
 
-    bool SCD41_Display = false;
     uint32_t last_scd_ms = 0U;
     uint32_t last_touch_ms = 0U;
-    bool first_scd_read = true;
+
+    uint16_t x;
+    uint16_t y;
 
     // Main loop
     while (1) {
         uint32_t now = millis();
 
+        // Check if there was a touch interrupt
         if (XPT2046_TouchPending()) {
+            // Check if it has been 150ms since the last touch was detected
             if ((now - last_touch_ms) >= 150U) {
-                uint16_t raw_x = 0U;
-                uint16_t raw_y = 0U;
-                if (XPT2046_ReadRaw(&raw_x, &raw_y)) {
-                    uint16_t px = 0U;
-                    uint16_t py = 0U;
-                    XPT2046_MapPoint(raw_x, raw_y, &px, &py);
+                x = 0;
+                y = 0;
 
-                    // Draw a 5x5 red dot at the mapped touch position
-                    uint16_t dx = (px >= 2U) ? (px - 2U) : 0U;
-                    uint16_t dy = (py >= 2U) ? (py - 2U) : 0U;
-                    if (dx > LCD_WIDTH - 5U) {
-                        dx = LCD_WIDTH - 5U;
-                    }
-                    if (dy > LCD_HEIGHT - 5U) {
-                        dy = LCD_HEIGHT - 5U;
-                    }
+                XPT2046_GetTouchPosition(&x, &y);
 
-                    LCD_FillRect(dx, dy, 5, 5, COLOR_RED);
-                    // Here, we would perform some logic based
-                    // on the location of the touch
-                    // Example
-                    if ((LCD_WIDTH - 60 <= dx && dx <= LCD_WIDTH) &&
-                        (LCD_HEIGHT - 60 <= dy && dy <= LCD_HEIGHT)) {
-                        SCD41_Display = ~SCD41_Display;
-                        delay_ms(50);
-                    }
+                handleTouch(x, y);
 
-                    last_touch_ms = now;
-                }
+                last_touch_ms = now;
+
             } else {
                 XPT2046_ClearPending();
             }
         }
 
-        if (SCD41_Display && (first_scd_read || (now - last_scd_ms) >= 5000U)) {
-            SCD41_DisplayStats();
-            last_scd_ms = now;
-            first_scd_read = false;
-        } else if (!SCD41_Display) {
-            SCD41_ClearStats();
+        if (telemetryPage) {
+            if ((now - last_scd_ms) >= 5000) {
+                // It has been 5 seconds since we last displayed data
+                last_scd_ms = now;
+                SCD41_DisplayStats();
+            }
+        } else {
+            LCD_DrawString(20, LCD_HEIGHT / 2,
+                           "This is some configuration input", COLOR_WHITE,
+                           COLOR_BLACK, 1);
         }
     }
     return 0;
