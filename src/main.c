@@ -1,3 +1,4 @@
+#include "AnalogDriver.h"
 #include "GPIODriver.h"
 #include "GPIODrivers/GPIODriver.h"
 #include "ILI9341.h"
@@ -67,6 +68,8 @@ int main(void) {
 
     Init_Relay();
 
+    Init_ADC_A0();
+
     delay_ms(1000); // Wait for devices to power on
 
     SCD41_StartPeriodicMeasurement();
@@ -103,7 +106,7 @@ int main(void) {
             if ((now - last_scd_ms) >= 5000) {
                 // It has been 5 seconds since we last displayed data
                 last_scd_ms = now;
-                SCD41_DisplayStats();
+                DisplayTelemetry();
                 Set_Fan(false);
             }
         } else {

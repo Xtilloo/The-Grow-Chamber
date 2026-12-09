@@ -1,16 +1,19 @@
 #include "display.h"
 
-void SCD41_DisplayStats() {
+void DisplayTelemetry() {
     float co2;
     float temp;
     float rh;
+    float soil_moisture;
 
-    char *str = "Temp:";
+    char *str = "TEMP:";
     LCD_DrawString(0, LCD_HEIGHT - 30, str, COLOR_CYAN, COLOR_BLACK, 2);
-    str = "c02:";
+    str = "C02:";
     LCD_DrawString(0, LCD_HEIGHT - 60, str, COLOR_CYAN, COLOR_BLACK, 2);
-    str = "rh:";
+    str = "RH:";
     LCD_DrawString(0, LCD_HEIGHT - 90, str, COLOR_CYAN, COLOR_BLACK, 2);
+    str = "SM:";
+    LCD_DrawString(0, LCD_HEIGHT - 120, str, COLOR_CYAN, COLOR_BLACK, 2);
 
     char buffer[12];
 
@@ -27,9 +30,14 @@ void SCD41_DisplayStats() {
         LCD_DrawString(LCD_WIDTH / 4, LCD_HEIGHT - 90, buffer, COLOR_CYAN,
                        COLOR_BLACK, 2);
     }
+
+    soil_moisture = Get_Soil_Moisture_Percent_CSMS();
+    snprintf(buffer, sizeof(buffer), "%.2f %%", soil_moisture);
+    LCD_DrawString(LCD_WIDTH / 4, LCD_HEIGHT - 120, buffer, COLOR_CYAN,
+                   COLOR_BLACK, 2);
 }
 
-void SCD41_ClearStats() {
+void ClearTelemetry() {
     LCD_DrawString(LCD_WIDTH / 4, LCD_HEIGHT - 30, "00000000000", COLOR_BLACK,
                    COLOR_BLACK, 2);
 
@@ -37,5 +45,7 @@ void SCD41_ClearStats() {
                    COLOR_BLACK, 2);
 
     LCD_DrawString(LCD_WIDTH / 4, LCD_HEIGHT - 90, "00000000000", COLOR_BLACK,
+                   COLOR_BLACK, 2);
+    LCD_DrawString(LCD_WIDTH / 4, LCD_HEIGHT - 120, "00000000000", COLOR_BLACK,
                    COLOR_BLACK, 2);
 }
