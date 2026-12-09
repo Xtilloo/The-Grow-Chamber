@@ -1,3 +1,5 @@
+#include "GPIODriver.h"
+#include "GPIODrivers/GPIODriver.h"
 #include "ILI9341.h"
 #include "display.h"
 #include "helpers.h"
@@ -63,6 +65,8 @@ int main(void) {
 
     resetTelemetryPage();
 
+    Init_Relay();
+
     delay_ms(1000); // Wait for devices to power on
 
     SCD41_StartPeriodicMeasurement();
@@ -100,11 +104,13 @@ int main(void) {
                 // It has been 5 seconds since we last displayed data
                 last_scd_ms = now;
                 SCD41_DisplayStats();
+                Set_Fan(false);
             }
         } else {
             LCD_DrawString(20, LCD_HEIGHT / 2,
                            "This is some configuration input", COLOR_WHITE,
                            COLOR_BLACK, 1);
+            Set_Fan(true);
         }
     }
     return 0;

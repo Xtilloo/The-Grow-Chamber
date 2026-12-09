@@ -37,8 +37,8 @@ void LCD_WriteReadData(uint8_t *command, uint8_t *readBuffer, int size) {
     SPI_CS_High();
 }
 
-void set_data(bool state) {
-    if (state)
+void set_data(bool mode) {
+    if (mode)
         GPIOB->BSRR = (1U << LCD_DC_PIN); // D/C high = data
     else
         GPIOB->BSRR = (1U << (LCD_DC_PIN + 16)); // D/C low = command
