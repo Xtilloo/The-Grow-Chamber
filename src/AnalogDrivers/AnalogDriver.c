@@ -73,4 +73,6 @@ float Get_Soil_Moisture_Percent_CSMS() {
     if (moisture < 0) {
         moisture = 0;
     }
+
+    return moisture;
 }

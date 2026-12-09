@@ -41,6 +41,22 @@ The XPT2046 touchscreen shares the SPI1 bus with the display:
 - Interrupt handler: `EXTI9_5_IRQHandler()`
 - NVIC priority set to 2 for touchscreen interrupts
 
+### Relay / Fan (GPIODriver)
+Configured in `Init_Relay()` in `src/GPIODrivers/GPIODriver.c`:
+
+| Pin | Function | Port | Pin Number | Configuration |
+|-----|----------|------|------------|---------------|
+| PA10 (D2) | Relay IN1 / DC fan | GPIOA | 10 | General Purpose Output |
+
+### General Purpose Output D3 (GPIODriver)
+Configured in `Init_D3()` in `src/GPIODrivers/GPIODriver.c`:
+
+| Pin | Function | Port | Pin Number | Configuration |
+|-----|----------|------|------------|---------------|
+| PB3 (D3) | General purpose output | GPIOB | 3  | General Purpose Output, Push-Pull, Idle High |
+
+Note: PB3 is also the SWO trace pin; using it as GPIO disables SWO.
+
 ## SPI
 
 ### Display Interface (SPI1)
@@ -83,8 +99,11 @@ The SCD41 CO2 gas sensor is connected to I2C1:
 
 ## ADC/DAC
 
-No ADC or DAC pins currently utilized in this system.
+### Soil Moisture Sensor (ADC1)
+Configured in `src/AnalogDrivers/AnalogDriver.c`:
 
-### Future Expansion Notes:
-- ADC pins could be used for temperature sensing or other analog inputs
-- DAC pins available for PWM signal generation or analog voltage output
+| Pin | Function | Port | Pin Number | Configuration |
+|-----|----------|------|------------|---------------|
+| PA0 (A0) | Soil moisture analog input | GPIOA | 0 | Analog mode, ADC1 Channel 5 (analog switch closed via ASCR) |
+
+No DAC pins currently utilized in this system.
