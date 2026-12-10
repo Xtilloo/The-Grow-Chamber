@@ -41,12 +41,13 @@ The XPT2046 touchscreen shares the SPI1 bus with the display:
 - Interrupt handler: `EXTI9_5_IRQHandler()`
 - NVIC priority set to 2 for touchscreen interrupts
 
-### Relay / Fan (GPIODriver)
+### Relay / Fans (GPIODriver)
 Configured in `Init_Relay()` in `src/GPIODrivers/GPIODriver.c`:
 
 | Pin | Function | Port | Pin Number | Configuration |
 |-----|----------|------|------------|---------------|
-| PA10 (D2) | Relay IN1 / DC fan | GPIOA | 10 | General Purpose Output |
+| PA10 (D2) | Relay IN1 / Intake DC fan | GPIOA | 10 | General Purpose Output |
+| PB10 (D6) | Relay IN2 / Exhaust DC fan | GPIOB | 10 | General Purpose Output |
 
 ### General Purpose Output D3 (GPIODriver)
 Configured in `Init_D3()` in `src/GPIODrivers/GPIODriver.c`:
