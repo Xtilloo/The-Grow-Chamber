@@ -65,8 +65,8 @@ void LCD_Init(void) {
     uint8_t COLMOD_PARAM[1] = {0x55};
     LCD_WriteData(LCD_CMD_COLMOD, COLMOD_PARAM, ARRAY_LEN(COLMOD_PARAM));
 
-    // Set to portrait mode
-    uint8_t MADCTL_PARAM[1] = {0x68};
+    // Set landscape orientation (rotated 180 deg from 0x68: MY=1, MX=0, MV=1, BGR=1)
+    uint8_t MADCTL_PARAM[1] = {0xA8};
     LCD_WriteData(LCD_CMD_MADCTL, MADCTL_PARAM, 1);
 
     // Turn on panel

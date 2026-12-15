@@ -26,12 +26,12 @@
 // Number of samples per axis for median filtering (must be odd)
 #define XPT2046_SAMPLES 5U
 
-// Calibration constants for 320x240 landscape (MADCTL = 0x68:
-// screen x = 0..319 left->right, screen y = 0..239 bottom->top).
-// Raw Y maps to screen X (left->right); Raw X maps inverted to screen Y.
+// Calibration constants for 320x240 landscape (MADCTL = 0xA8, rotated 180 deg
+// from 0x68: screen x = 0..319 left->right, screen y = 0..239 bottom->top).
+// Raw Y maps inverted to screen X; Raw X maps directly to screen Y.
 #define XPT2046_SWAP_XY 1
-#define XPT2046_INVERT_X 0
-#define XPT2046_INVERT_Y 1
+#define XPT2046_INVERT_X 1
+#define XPT2046_INVERT_Y 0
 #define XPT2046_X_MIN 100U  // Left edge (tuned from 4-corner + crosshair test)
 #define XPT2046_X_MAX 3740U // Right edge (raw_y avg of TR=3710, BR=3771)
 #define XPT2046_Y_MIN 491U  // Top edge (raw_x avg of TL=566, TR=416)
