@@ -61,6 +61,15 @@ static void Atomizer_Stop(void) {
     Atomizer_Pin(false);
 }
 
+// Directly drive the atomizer continuously ON or OFF (active low pin).
+// Cancels any active timed duty-cycle pulse.
+void Set_Atomizer(bool on) {
+    atomizer_active = false;
+    Atomizer_Pin(on);
+}
+
+bool Atomizer_IsTimedActive(void) { return atomizer_active; }
+
 // Starts duty-cycled misting (ATOMIZER_ON_MS on / ATOMIZER_OFF_MS off) for
 // duration_ms, then shuts off. Calling again restarts the timer.
 // A duration of 0 stops the atomizer immediately.
