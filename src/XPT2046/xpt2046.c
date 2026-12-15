@@ -66,7 +66,7 @@ void XPT2046_Init(void) {
     (void)XPT2046_ReadChannel(XPT2046_CMD_X);
     XPT2046_CS_High();
     XPT2046_ShortDelay();
-    SPI_SetBaudRate(SPI1, SPI_BR_DIV8); // Restore 10 MHz for ILI9341
+    SPI_SetBaudRate(SPI1, SPI_LCD_BR); // Restore LCD clock for ILI9341
 
     /* 5. Configure EXTI9 for PA9 falling-edge interrupt */
     SYSCFG->EXTICR[2] =
@@ -133,10 +133,10 @@ bool XPT2046_ReadRaw(uint16_t *raw_x, uint16_t *raw_y) {
         ys[i] = XPT2046_ReadChannel(cmd);
     }
 
-    // 5. Deselect XPT2046 (CS2 HIGH) and restore SPI1 to 10 MHz
+    // 5. Deselect XPT2046 (CS2 HIGH) and restore SPI1 clock for ILI9341
     XPT2046_CS_High();
     XPT2046_ShortDelay();
-    SPI_SetBaudRate(SPI1, SPI_BR_DIV8);
+    SPI_SetBaudRate(SPI1, SPI_LCD_BR);
 
     // 6. Clear spurious pending EXTI flag + software flag and unmask EXTI9
     EXTI->PR1 = EXTI_PR1_PIF9;

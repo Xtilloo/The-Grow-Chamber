@@ -44,7 +44,7 @@ void SPI_Init(SPI_TypeDef *SPIx) {
 
     /* 5. Configure baud rate */
     SPIx->CR1 &= ~SPI_CR1_BR;
-    SPIx->CR1 |= SPI_CR1_BR_1; // 010 = fPCLK / 8 (80 MHz / 8 = 10 MHz)
+    SPIx->CR1 |= SPI_LCD_BR; // fPCLK / 32 (80 MHz / 32 = 2.5 MHz)
 
     /* 6. Configure CRC */
     SPIx->CRCPR = 10;            // Set CRC polynomial
