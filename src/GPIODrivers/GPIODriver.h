@@ -6,27 +6,23 @@
 #include "stdbool.h" // For bool
 
 #include "helpers.h"
-#define INTAKE_FAN_PIN 10  // PA10 (D2)
-#define EXHAUST_FAN_PIN 10 // PB10 (D6)
-#define ATOMIZER_PIN 3     // PB3 (D3)
+#define FAN_PIN 10     // PB10 (D6)
+#define ATOMIZER_PIN 3 // PB3 (D3)
 #define ATOMIZER_ON_MS 5000U  // duty cycle: mist time
 #define ATOMIZER_OFF_MS 5000U // duty cycle: rest time
 
-/* Function prototype: Initialize relay pins (D2 / PA10 and D6 / PB10) as
- * general purpose output pins */
+/* Function prototype: Initialize relay pin D6 (PB10) as a general purpose
+ * output pin */
 void Init_Relay(void);
 
 // set GPIO to high if mode = true, low if false
-void Set_IN1_Relay(bool mode);
 void Set_IN2_Relay(bool mode);
 
 /* Initialize D3 (PB3) as a general purpose output that idles high */
 void Init_Atomizer(void);
 
-// Fan usage
-void Set_Intake_Fan(bool mode);
-void Set_Exhaust_Fan(bool mode);
-void Set_Fans(bool intake, bool exhaust);
+// Fan usage (true = fans on, false = fans off)
+void Set_Fans(bool mode);
 
 // Run duty-cycled misting for duration_ms, then shut off (pin is active low).
 // duration_ms = 0 stops the atomizer.

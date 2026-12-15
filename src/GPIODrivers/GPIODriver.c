@@ -1,51 +1,28 @@
 #include "GPIODriver.h"
 
-// Simple function that initializes the relay GPIO pins:
-// - IN1 (Intake fan):  PA10 (D2 on Arduino header on STM32L476)
-// - IN2 (Exhaust fan): PB10 (D6 on Arduino header on STM32L476)
+// Simple function that initializes the fan relay GPIO pin:
+// - IN2 (Fans): PB10 (D6 on Arduino header on STM32L476)
 void Init_Relay(void) {
-    /* 1. Enable GPIOA and GPIOB clocks */
-    RCC->AHB2ENR |= RCC_AHB2ENR_GPIOAEN | RCC_AHB2ENR_GPIOBEN;
+    /* 1. Enable GPIOB clock */
+    RCC->AHB2ENR |= RCC_AHB2ENR_GPIOBEN;
     delay_ms(1);
 
-    /* 2. Configure PA10 (IN1 / Intake fan) as general purpose output */
-    GPIOA->BSRR = (1U << (INTAKE_FAN_PIN + 16));
-    GPIOA->MODER &= ~(0x3U << (INTAKE_FAN_PIN * 2));
-    GPIOA->MODER |= (0x1U << (INTAKE_FAN_PIN * 2)); // general purpose output
-
-    /* 3. Configure PB10 (IN2 / Exhaust fan) as general purpose output */
-    GPIOB->BSRR = (1U << (EXHAUST_FAN_PIN + 16));
-    GPIOB->MODER &= ~(0x3U << (EXHAUST_FAN_PIN * 2));
-    GPIOB->MODER |= (0x1U << (EXHAUST_FAN_PIN * 2)); // general purpose output
-}
-
-// set IN1 GPIO (PA10) to high if mode = true, low if false
-void Set_IN1_Relay(bool mode) {
-    if (mode)
-        GPIOA->BSRR = (1U << INTAKE_FAN_PIN);
-    else
-        GPIOA->BSRR = (1U << (INTAKE_FAN_PIN + 16));
+    /* 2. Configure PB10 (IN2 / Fans) as general purpose output */
+    GPIOB->BSRR = (1U << (FAN_PIN + 16));
+    GPIOB->MODER &= ~(0x3U << (FAN_PIN * 2));
+    GPIOB->MODER |= (0x1U << (FAN_PIN * 2)); // general purpose output
 }
 
 // set IN2 GPIO (PB10) to high if mode = true, low if false
 void Set_IN2_Relay(bool mode) {
     if (mode)
-        GPIOB->BSRR = (1U << EXHAUST_FAN_PIN);
+        GPIOB->BSRR = (1U << FAN_PIN);
     else
-        GPIOB->BSRR = (1U << (EXHAUST_FAN_PIN + 16));
+        GPIOB->BSRR = (1U << (FAN_PIN + 16));
 }
 
-// Enable/disable the GPIO attached to the intake DC fan on relay IN1
-void Set_Intake_Fan(bool mode) { Set_IN1_Relay(mode); }
-
-// Enable/disable the GPIO attached to the exhaust DC fan on relay IN2
-void Set_Exhaust_Fan(bool mode) { Set_IN2_Relay(mode); }
-
-// Control both intake and exhaust fans at once (true = on, false = off)
-void Set_Fans(bool intake, bool exhaust) {
-    Set_Intake_Fan(intake);
-    Set_Exhaust_Fan(exhaust);
-}
+// Turn fans on (true) or off (false) via relay IN2 (PB10 / D6)
+void Set_Fans(bool mode) { Set_IN2_Relay(mode); }
 
 // Initializes D3 (PB3 on arduino connections on stm32l476) as a general purpose
 // output that idles high

@@ -15,8 +15,7 @@
 volatile uint8_t lcd_id[3];
 volatile int lcd_id_ok;
 bool telemetryPage = true;
-bool intake_fan_state = false;
-bool exhaust_fan_state = false;
+bool fans_state = false;
 
 // Config page buttons
 #define MIST_BTN_X 20
@@ -25,15 +24,10 @@ bool exhaust_fan_state = false;
 #define MIST_BTN_H 40
 #define MIST_TEST_MS 30000U
 
-#define INTAKE_FAN_BTN_X 140
-#define INTAKE_FAN_BTN_Y 20
-#define INTAKE_FAN_BTN_W 100
-#define INTAKE_FAN_BTN_H 40
-
-#define EXHAUST_FAN_BTN_X 140
-#define EXHAUST_FAN_BTN_Y 70
-#define EXHAUST_FAN_BTN_W 100
-#define EXHAUST_FAN_BTN_H 40
+#define FANS_BTN_X 140
+#define FANS_BTN_Y 20
+#define FANS_BTN_W 100
+#define FANS_BTN_H 40
 
 // Config page target setpoint row layout (y increases bottom -> top)
 #define SETPOINT_LABEL_X 12U
@@ -129,18 +123,10 @@ static void drawMistButton(void) {
                    COLOR_BLUE, 2);
 }
 
-static void drawIntakeFanButton(void) {
-    LCD_FillRect(INTAKE_FAN_BTN_X, INTAKE_FAN_BTN_Y, INTAKE_FAN_BTN_W,
-                 INTAKE_FAN_BTN_H, COLOR_MAGENTA);
-    LCD_DrawString(INTAKE_FAN_BTN_X + 14, INTAKE_FAN_BTN_Y + 14, "INTAKE",
-                   COLOR_WHITE, COLOR_MAGENTA, 2);
-}
-
-static void drawExhaustFanButton(void) {
-    LCD_FillRect(EXHAUST_FAN_BTN_X, EXHAUST_FAN_BTN_Y, EXHAUST_FAN_BTN_W,
-                 EXHAUST_FAN_BTN_H, COLOR_CYAN);
-    LCD_DrawString(EXHAUST_FAN_BTN_X + 8, EXHAUST_FAN_BTN_Y + 14, "EXHAUST",
-                   COLOR_BLACK, COLOR_CYAN, 2);
+static void drawFansButton(void) {
+    LCD_FillRect(FANS_BTN_X, FANS_BTN_Y, FANS_BTN_W, FANS_BTN_H, COLOR_MAGENTA);
+    LCD_DrawString(FANS_BTN_X + 26, FANS_BTN_Y + 14, "FANS", COLOR_WHITE,
+                   COLOR_MAGENTA, 2);
 }
 
 void resetTelemetryPage() {
@@ -180,8 +166,7 @@ void handleTouch(uint16_t x, uint16_t y) {
                            COLOR_WHITE, COLOR_RED, 1);
             drawSetpointControl(&rh_setpoint);
             drawMistButton();
-            drawIntakeFanButton();
-            drawExhaustFanButton();
+            drawFansButton();
         }
     } else if (!telemetryPage && handleSetpointTouch(&rh_setpoint, x, y)) {
         // RH setpoint updated
@@ -189,18 +174,11 @@ void handleTouch(uint16_t x, uint16_t y) {
                x <= (MIST_BTN_X + MIST_BTN_W) && y >= MIST_BTN_Y &&
                y <= (MIST_BTN_Y + MIST_BTN_H)) {
         Activate_Atomizer(MIST_TEST_MS);
-    } else if (!telemetryPage && x >= INTAKE_FAN_BTN_X &&
-               x <= (INTAKE_FAN_BTN_X + INTAKE_FAN_BTN_W) &&
-               y >= INTAKE_FAN_BTN_Y &&
-               y <= (INTAKE_FAN_BTN_Y + INTAKE_FAN_BTN_H)) {
-        intake_fan_state = !intake_fan_state;
-        Set_Fans(intake_fan_state, exhaust_fan_state);
-    } else if (!telemetryPage && x >= EXHAUST_FAN_BTN_X &&
-               x <= (EXHAUST_FAN_BTN_X + EXHAUST_FAN_BTN_W) &&
-               y >= EXHAUST_FAN_BTN_Y &&
-               y <= (EXHAUST_FAN_BTN_Y + EXHAUST_FAN_BTN_H)) {
-        exhaust_fan_state = !exhaust_fan_state;
-        Set_Fans(intake_fan_state, exhaust_fan_state);
+    } else if (!telemetryPage && x >= FANS_BTN_X &&
+               x <= (FANS_BTN_X + FANS_BTN_W) && y >= FANS_BTN_Y &&
+               y <= (FANS_BTN_Y + FANS_BTN_H)) {
+        fans_state = !fans_state;
+        Set_Fans(fans_state);
     }
 }
 
