@@ -51,6 +51,7 @@ static void Atomizer_Pin(bool on) {
 }
 
 static bool atomizer_active = false;
+static bool atomizer_continuous = false;
 static bool atomizer_on_phase = false;
 static uint32_t atomizer_start_ms = 0U;
 static uint32_t atomizer_phase_ms = 0U;
@@ -58,17 +59,31 @@ static uint32_t atomizer_duration_ms = 0U;
 
 static void Atomizer_Stop(void) {
     atomizer_active = false;
+    atomizer_continuous = false;
     Atomizer_Pin(false);
 }
 
-// Directly drive the atomizer continuously ON or OFF (active low pin).
-// Cancels any active timed duty-cycle pulse.
+// Enable or disable continuous duty-cycled misting (ATOMIZER_ON_MS on /
+// ATOMIZER_OFF_MS off) until Set_Atomizer(false) is called.
+// Atomizer_Update() must be called regularly from the main loop.
 void Set_Atomizer(bool on) {
-    atomizer_active = false;
-    Atomizer_Pin(on);
+    if (!on) {
+        Atomizer_Stop();
+        return;
+    }
+    if (atomizer_active && atomizer_continuous) {
+        return; // Already running continuous duty cycle; preserve current phase
+    }
+    atomizer_active = true;
+    atomizer_continuous = true;
+    atomizer_on_phase = true;
+    atomizer_phase_ms = millis();
+    Atomizer_Pin(true);
 }
 
-bool Atomizer_IsTimedActive(void) { return atomizer_active; }
+bool Atomizer_IsTimedActive(void) {
+    return atomizer_active && !atomizer_continuous;
+}
 
 // Starts duty-cycled misting (ATOMIZER_ON_MS on / ATOMIZER_OFF_MS off) for
 // duration_ms, then shuts off. Calling again restarts the timer.
@@ -80,6 +95,7 @@ void Activate_Atomizer(uint32_t duration_ms) {
         return;
     }
     atomizer_active = true;
+    atomizer_continuous = false;
     atomizer_on_phase = true;
     atomizer_start_ms = millis();
     atomizer_phase_ms = atomizer_start_ms;
@@ -94,7 +110,8 @@ void Atomizer_Update(void) {
 
     uint32_t now = millis();
 
-    if ((now - atomizer_start_ms) >= atomizer_duration_ms) {
+    if (!atomizer_continuous &&
+        (now - atomizer_start_ms) >= atomizer_duration_ms) {
         Atomizer_Stop();
         return;
     }

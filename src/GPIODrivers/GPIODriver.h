@@ -24,8 +24,8 @@ void Init_Atomizer(void);
 // Fan usage (true = fans on, false = fans off)
 void Set_Fans(bool mode);
 
-// Directly turn the atomizer continuously ON (true) or OFF (false).
-// Cancels any timed duty-cycle misting.
+// Enable (true) or disable (false) continuous duty-cycled misting
+// (ATOMIZER_ON_MS on / ATOMIZER_OFF_MS off) until turned off.
 void Set_Atomizer(bool on);
 
 // Returns true if a timed Activate_Atomizer() pulse is currently running.

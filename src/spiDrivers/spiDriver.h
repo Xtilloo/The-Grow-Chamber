@@ -16,8 +16,8 @@
 #define SPI_BR_DIV128 (SPI_CR1_BR_2 | SPI_CR1_BR_1)
 #define SPI_BR_DIV256 (SPI_CR1_BR_2 | SPI_CR1_BR_1 | SPI_CR1_BR_0)
 
-// Default SPI prescaler for the ILI9341 LCD (2.5 MHz @ 80 MHz PCLK2)
-#define SPI_LCD_BR    SPI_BR_DIV32
+// Default SPI prescaler for the ILI9341 LCD (10 MHz @ 80 MHz PCLK2, max datasheet spec)
+#define SPI_LCD_BR    SPI_BR_DIV8
 
 // SPI_Init:
 // Helper function to initialize SPI
