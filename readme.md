@@ -4,4 +4,4 @@ The Grow Chamber is a final project for ECE3710 at Utah State University. The Gr
 
 # Diagram
 
-![Block Diagram of The Grow Chamber](TheGrowChamber.png)
+![Block Diagram of The Grow Chamber](docs/BlockDiagram.png)
